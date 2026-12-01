@@ -1,12 +1,14 @@
 
 class CompilerError(Exception):
-    def __init__(self, message, line, column):
+    def __init__(self, message, line, column, error_code="E000"):
         self.message = message
         self.line = line
         self.column = column
+        self.error_code = error_code
 
         super().__init__(
-            f"Error at line {line}, column {column}: {message}"
+            f"{error_code}: Error at line {line}, "
+            f"column {column}: {message}"
         )
 
 
