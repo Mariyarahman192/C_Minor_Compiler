@@ -58,3 +58,4 @@ class Token:
     lexeme: str
     line: int
     column: int
+    source_path: str = "<memory>"

@@ -13,6 +13,8 @@ test_files = [
     "test_preprocessor.py",
     "test_line_splicing.py",
     "test_parser_integration.py",
+    "test_reserved_keywords.py",
+    "test_syntax_error.py",
 ]
 
 failed = []
@@ -42,4 +44,4 @@ if failed:
     print("Failed tests:", failed)
     sys.exit(1)
 else:
-    print("All 7 test files passed!")
+    print(f"All {len(test_files)} test files executed successfully!")

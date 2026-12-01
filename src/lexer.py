@@ -15,6 +15,22 @@ KEYWORDS = {
     "return": TokenKind.RETURN,
 }
 
+# C reserved words not supported by C Minor
+UNSUPPORTED_KEYWORDS = {
+    "auto", "bool", "case", "char", "const", "default",
+    "do", "double", "enum", "extern", "float", "goto",
+    "inline", "long", "register", "restrict", "short",
+    "signed", "sizeof", "static", "struct", "switch",
+    "typedef", "union", "unsigned", "volatile",
+    "_Alignas", "_Alignof", "_Atomic", "_BitInt",
+    "_Bool", "_Complex", "_Decimal32", "_Decimal64",
+    "_Decimal128", "_Generic", "_Imaginary", "_Noreturn",
+    "_Static_assert", "_Thread_local",
+    "alignas", "alignof", "bool", "constexpr", "false",
+    "nullptr", "static_assert", "thread_local", "true",
+    "typeof", "typeof_unqual"
+}
+
 OPERATORS = {
     "==": TokenKind.EQUAL,
     "!=": TokenKind.NOT_EQUAL,
@@ -47,8 +63,9 @@ UNSUPPORTED_OPERATORS = (
 
 class Lexer:
 
-    def __init__(self, source):
+    def __init__(self, source, source_path="<memory>"):
         self.source = source
+        self.source_path = source_path
         self.position = 0
         self.line = 1
         self.column = 1
@@ -82,7 +99,9 @@ class Lexer:
         return char
 
     def add_token(self, kind, lexeme, line, column):
-        self.tokens.append(Token(kind, lexeme, line, column))
+        self.tokens.append(
+            Token(kind, lexeme, line, column, self.source_path)
+        )
 
     def skip_whitespace(self):
         while self.current_char() is not None:
@@ -104,7 +123,6 @@ class Lexer:
                 )
 
     def skip_comment(self):
-
         if self.current_char() == "/" and self.peek() == "/":
             while (
                 self.current_char() is not None
@@ -121,7 +139,6 @@ class Lexer:
             self.advance()
 
             while self.current_char() is not None:
-
                 if self.current_char() == "*" and self.peek() == "/":
                     self.advance()
                     self.advance()
@@ -139,7 +156,6 @@ class Lexer:
         return False
 
     def scan_identifier(self):
-
         start_line = self.line
         start_column = self.column
         start_position = self.position
@@ -156,12 +172,19 @@ class Lexer:
                 break
 
         lexeme = self.source[start_position:self.position]
-        kind = KEYWORDS.get(lexeme, TokenKind.IDENTIFIER)
 
+        if lexeme in UNSUPPORTED_KEYWORDS:
+            raise LexerError(
+                f"Unsupported keyword '{lexeme}'",
+                start_line,
+                start_column,
+                "E008"
+            )
+
+        kind = KEYWORDS.get(lexeme, TokenKind.IDENTIFIER)
         self.add_token(kind, lexeme, start_line, start_column)
 
     def scan_number(self):
-
         start_line = self.line
         start_column = self.column
         start_position = self.position
@@ -179,7 +202,6 @@ class Lexer:
         if next_char is not None and next_char.isascii() and (
             next_char.isalnum() or next_char in "_."
         ):
-
             while self.current_char() is not None:
                 char = self.current_char()
 
@@ -225,9 +247,7 @@ class Lexer:
         )
 
     def tokenize(self):
-
         while self.current_char() is not None:
-
             self.skip_whitespace()
 
             if self.current_char() is None:
@@ -258,7 +278,6 @@ class Lexer:
 
             start_line = self.line
             start_column = self.column
-
             two_chars = char + (self.peek() or "")
 
             if two_chars in UNSUPPORTED_OPERATORS:
