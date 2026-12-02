@@ -5,11 +5,10 @@ from dataclasses import fields, is_dataclass
 
 from lexer import Lexer
 from parser import Parser
+from semantic_analyzer import SemanticAnalyzer
 from diagnostics import CompilerError
 
-
-VERSION = "1.3.0"
-
+VERSION = "1.4.0"
 
 def read_source_file(filename):
     try:
@@ -34,7 +33,6 @@ def read_source_file(filename):
             0, 0, "E102"
         )
 
-
 def display_tokens(tokens):
     print("\n========== TOKEN LIST ==========")
 
@@ -49,7 +47,6 @@ def display_tokens(tokens):
 
     print("========== END OF TOKENS ==========")
 
-
 def format_value(value):
     if value is None:
         return "None"
@@ -58,7 +55,6 @@ def format_value(value):
         return f"[{len(value)} items]"
 
     return str(value)
-
 
 def display_ast(node, prefix="", is_last=True):
     if node is None:
@@ -78,7 +74,6 @@ def display_ast(node, prefix="", is_last=True):
         return
 
     node_name = type(node).__name__
-
     details = []
 
     for field in fields(node):
@@ -120,16 +115,21 @@ def display_ast(node, prefix="", is_last=True):
             index == len(children) - 1
         )
 
-
 def main():
     cli_parser = argparse.ArgumentParser(
-        description="C Minor Compiler - Lexer and CLI Manager",
+        description="C Minor Compiler",
         epilog="Example: python main.py test.c --dump-ast"
     )
 
-    cli_parser.add_argument("source", nargs="?", help="C Minor source file")
+    cli_parser.add_argument(
+        "source",
+        nargs="?",
+        help="C Minor source file"
+    )
+
     cli_parser.add_argument("--dump-tokens", action="store_true")
     cli_parser.add_argument("--dump-ast", action="store_true")
+    cli_parser.add_argument("--dump-symbols", action="store_true")
     cli_parser.add_argument("--check", action="store_true")
 
     cli_parser.add_argument(
@@ -144,35 +144,54 @@ def main():
         cli_parser.print_help()
         return 0
 
-    if not args.dump_tokens and not args.dump_ast and not args.check:
+    if not (
+        args.dump_tokens
+        or args.dump_ast
+        or args.dump_symbols
+        or args.check
+    ):
         args.check = True
 
     try:
+        # Step 1: Read source code
         source_code = read_source_file(args.source)
 
+        # Step 2: Lexical analysis
         lexer = Lexer(source_code, args.source)
         tokens = lexer.tokenize()
 
         if args.dump_tokens:
             display_tokens(tokens)
 
+        # Step 3: Syntax analysis
         syntax_tree = Parser(tokens).parse_program()
 
+        # Step 4: Semantic analysis
+        analyzer = SemanticAnalyzer()
+        symbol_table = analyzer.analyze(syntax_tree)
+
+        # Step 5: Display AST
         if args.dump_ast:
             print("\n========== ABSTRACT SYNTAX TREE ==========")
             display_ast(syntax_tree)
             print("========== END OF AST ==========")
 
+        # Step 6: Display symbol table
+        if args.dump_symbols:
+            print(symbol_table.dump())
+
+        # Step 7: Check result
         if args.check:
-            print("\nLexical and syntax analysis successful.")
-            print("No lexical or syntax errors found.")
+            print("\nLexical analysis successful.")
+            print("Syntax analysis successful.")
+            print("Semantic analysis successful.")
+            print("No compilation errors found.")
 
         return 0
 
     except CompilerError as error:
         print(error, file=sys.stderr)
         return 1
-
 
 if __name__ == "__main__":
     sys.exit(main())

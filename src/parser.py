@@ -1,3 +1,4 @@
+
 from tokens import TokenKind
 from ast_nodes import (
     SourceSpan, Program, Parameter, FunctionDecl, Block, VarDecl,
@@ -256,9 +257,11 @@ class Parser:
                 end.column + 1
             ),
             name=name.lexeme,
-            initializer=initializer
+            initializer=initializer,
+            type_name="int"
         )
-        # Parse statements
+
+    # Parse statements
     def parse_statement(self):
 
         if self.current().kind == TokenKind.RETURN:
@@ -532,7 +535,8 @@ class Parser:
             )
 
         return left
-        # Parse logical OR expression
+
+    # Parse logical OR expression
     def parse_logical_or(self):
 
         left = self.parse_logical_and()

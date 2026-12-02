@@ -45,6 +45,7 @@ class Parameter(ASTNode):
 class VarDecl(ASTNode):
     name: str
     initializer: Optional["Expression"] = None
+    type_name: Optional[str] = None
 
 
 # A block containing statements
@@ -152,3 +153,4 @@ class ContinueStmt(Statement):
 @dataclass
 class ReturnStmt(Statement):
     expression: Optional[Expression] = None
+
